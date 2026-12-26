@@ -32,6 +32,9 @@ importers:
       react-dom:
         specifier: ^19.2.8
         version: 19.2.8(react@19.2.8)
+      webxtract:
+        specifier: 0.0.7
+        version: 0.0.7
     devDependencies:
       '@dagrejs/dagre':
         specifier: 3.1.1
@@ -1355,6 +1358,10 @@ packages:
   webdriver-bidi-protocol@0.4.1:
     resolution: {integrity: sha512-ARrjNjtWRRs2w4Tk7nqrf2gBI0QXWuOmMCx2hU+1jUt6d00MjMxURrhxhGbrsoiZKJrhTSTzbIrc554iKI10qw==}
 
+  webxtract@0.0.7:
+    resolution: {integrity: sha512-2SDzJ60ClP4nSj6vqnbwqr0Mi3yp2v/W8ynC9rwc0fhM9uWhbJFwJPbs/H0/Fd8D2CkHmJLlKYkrecxah3ttGw==}
+    engines: {node: '>=20'}
+
   wrap-ansi@7.0.0:
     resolution: {integrity: sha512-YVGIj2kamLSTxw6NsZjoBxfSwsn0ycdesmc4p+Q21c5zPuZ1pl+NfxVdxPtdHvmNVOQ6XSYG4AUtyt/Fi7D16Q==}
     engines: {node: '>=10'}
@@ -2541,6 +2548,8 @@ snapshots:
       yaml: 2.9.0
 
   webdriver-bidi-protocol@0.4.1: {}
+
+  webxtract@0.0.7: {}
 
   wrap-ansi@7.0.0:
     dependencies:

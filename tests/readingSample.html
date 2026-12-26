@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>订单处理指南</title></head>
+<body><nav>其他网站导航</nav><article>
+<h1>订单处理指南</h1>
+<h2>提交订单</h2>
+<p>交易系统支持提交限价单和市价单，创建订单时需要指定证券代码、交易方向和委托数量。</p>
+<table><thead><tr><th>代码</th><th>数量</th></tr></thead><tbody><tr><td>AAPL</td><td>125</td></tr></tbody></table>
+<h2>查询状态</h2>
+<p>保存订单编号，在收到确认消息后查询订单状态，避免重复提交相同的交易请求。</p>
+<pre><code>GET /v2/orders</code></pre>
+<script>window.parent.unexpectedExecution = true</script>
+</article></body></html>

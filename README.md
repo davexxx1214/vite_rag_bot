@@ -30,6 +30,50 @@ Enter sends, Shift+Enter inserts a newline, and IME composition does not send.
 `pnpm test:ui` includes browser regressions when Chrome or Edge is available
 (or configured with `CHROME_PATH`), and skips those checks otherwise.
 
+## Local HTML documents
+
+Place UTF-8 `.html` or `.htm` files (up to 10 MiB each) directly in `docs/`
+alongside Markdown. Set `RAG_DOCS_DIRECTORY` for both Node and Java when using
+a different directory. Use Node 22.13+ or 24 LTS for the extraction scripts.
+
+1. Run `pnpm docs:extract` to review the generated Markdown in `docs/.webxtract/`.
+   This offline step also runs during `pnpm build:server`. It leaves originals
+   untouched. Files without extractable content fail the build.
+2. Run `pnpm build:index` after adding, editing or deleting documents.
+   This sends text chunks to the configured embedding service. Review sensitive
+   documents before indexing. Restart the application to load the new index.
+3. Deploy the document directory including its hidden extraction cache with
+   the index and JAR. The server checks each source fingerprint at startup.
+   Old cache entries are ignored. To purge them, remove the cache and run
+   `pnpm docs:extract` again before starting Java.
+
+Choose **HTML 排版** to preview the selected guide or **打开本地 HTML** to
+extract a file in the browser. Move chapters with the arrows or enable
+**逐块调整** for individual paragraphs, tables and code blocks. Export a
+self-contained HTML reader or download Markdown for the knowledge base.
+The editor only changes the preview. Save one version per document in
+`docs/` to avoid indexing both the source and its Markdown export.
+
+Local preview and export require no model or upload. **AI 语义排序** sends
+the title and up to 360 characters per group (2–80 groups) to the configured
+model via `/api/reading-order`. Review sensitive content first. The model can
+only return a permutation. Invalid results leave the editor unchanged.
+
+Open the original HTML in the editor to retain inline bitmap data and static
+SVG. Slides marked with `main > section[data-title]` or `main > section.slide`
+move as units. The reader applies its own styles and keeps absolute HTTP(S)
+links. It does not load neighboring image files, request remote images, or run
+uploaded scripts. The Markdown knowledge base remains text oriented.
+
+For the trusted project presentation only, run `node scripts/reflow-ssbot.mjs`
+with the application running (default port 3000, override with `SSBOT_PORT`).
+The script uses local Chrome or Edge to capture the four ranking combinations
+and four edit outcomes before reflow. It calls the configured model, saves the
+zero-based order in `target/ssbot-order.json` and writes
+`presentations/ssbot-agent-reader.html`. Pass the order file as an argument
+to reuse it without another model call. Never substitute an untrusted HTML
+file for this script's input.
+
 ## Requirements
 
 - JDK 21 or newer (`java` on `PATH`)
@@ -75,7 +119,7 @@ pnpm build           # Build frontend and Java service
 - `SOUL.md`: editable SSBot identity, style and financial business instructions.
 - `tools.yaml`: definitions for read-only business API tools.
 - `config.yaml.example`: local configuration template; copy it to the ignored `config.yaml`.
-- `docs/`: local Markdown knowledge base.
+- `docs/`: local Markdown and HTML knowledge base.
 - `data/rag-index.json`: generated local vector index.
 - `src/main/java/`: Spring Boot API, agent loop, tools, file memory, RAG retrieval, OpenAI client and index builder.
 - `src/main/resources/`: Spring Boot configuration.

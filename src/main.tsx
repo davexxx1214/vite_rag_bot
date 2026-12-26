@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -84,7 +84,10 @@ const theme = createTheme({
   },
 });
 
+const ReadingStudio = lazy(() => import("./ReadingStudio"));
+
 function App() {
+  const [studio, setStudio] = useState(false);
   const [docs, setDocs] = useState<HelpDoc[]>([]);
   const [selectedSlug, setSelectedSlug] = useState("");
   const [docsError, setDocsError] = useState("");
@@ -187,12 +190,16 @@ function App() {
               </Typography>
             </Box>
           </Link>
-          <Box sx={{ ml: "auto", display: { xs: "none", sm: "flex" }, alignItems: "center", gap: 1, color: "text.secondary" }}>
+          <Button sx={{ml:"auto",mr:2}} onClick={() => setStudio(true)}>HTML 排版</Button>
+          <Box sx={{ display: { xs: "none", sm: "flex" }, alignItems: "center", gap: 1, color: "text.secondary" }}>
             <Box sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: "#23a66b", boxShadow: "0 0 0 3px #ddf4e8" }} />
             <Typography sx={{ fontSize: 12 }}>Local RAG demo</Typography>
           </Box>
         </Toolbar>
       </AppBar>
+      {studio && <Suspense fallback={<CircularProgress/>}>
+        <ReadingStudio initial={selectedDoc} close={() => setStudio(false)}/>
+      </Suspense>}
 
       <Box sx={{ minHeight: "calc(100vh - 72px)", display: { xs: "block", md: "grid" }, gridTemplateColumns: "280px minmax(0, 1fr)" }}>
         <Box
@@ -213,7 +220,7 @@ function App() {
           <Typography sx={{ mb: 1.5, color: "#89928b", fontSize: 10, fontWeight: 800, letterSpacing: ".14em", textTransform: "uppercase" }}>
             Documentation
           </Typography>
-          <List aria-label="Help documents" disablePadding sx={{ display: { xs: "flex", md: "block" }, overflowX: { xs: "auto", md: "visible" }, gap: 0.5 }}>
+          <List aria-label="Help documents" disablePadding sx={{ display: { xs: "flex", md: "block" }, overflow: "auto", gap: 0.5 }}>
             {docs.length === 0 && !docsError
               ? Array.from({ length: 4 }, (_, index) => <Skeleton key={index} height={43} sx={{ minWidth: { xs: 150, md: "auto" } }} />)
               : docs.map((doc, index) => (
@@ -283,12 +290,13 @@ function App() {
                 {selectedDoc.summary}
               </Typography>
               <Divider sx={{ width: 42, my: 4.75, borderBottomWidth: 2, borderColor: colors.green }} />
-              <SafeMarkdown content={selectedDoc.content} variant="doc" />
+              <SafeMarkdown content={selectedDoc.content} variant="doc" offline={/\.html?$/i.test(selectedDoc.source)}/>
               <Box component="footer" sx={{ mt: 6.75, pt: 2.75, borderTop: 1, borderColor: "divider", display: "flex", flexDirection: { xs: "column", sm: "row" }, justifyContent: "space-between", gap: 2, color: "#89928b" }}>
-                <Typography sx={{ fontSize: 11 }}>Adapted for this RAG demo</Typography>
+                <Typography sx={{ fontSize: 11 }}>SSBot 知识库</Typography>
+                {/^https?:\/\//i.test(selectedDoc.source) ?
                 <Link href={selectedDoc.source} target="_blank" rel="noreferrer" underline="hover" sx={{ color: colors.green, fontSize: 11, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 0.5 }}>
-                  View original Alpaca documentation <OpenInNewRoundedIcon sx={{ fontSize: 14 }} />
-                </Link>
+                  查看原文 <OpenInNewRoundedIcon sx={{ fontSize: 14 }} />
+                </Link> : <Typography sx={{fontSize:12}}>{selectedDoc.source}</Typography>}
               </Box>
             </Box>
           )}

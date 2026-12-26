@@ -1,4 +1,5 @@
 node_modules/
+.webxtract/
 dist/
 target/
 data/agent/

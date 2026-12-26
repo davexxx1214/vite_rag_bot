@@ -32,6 +32,7 @@ before(async () => {
         if (!url.startsWith("/api/")) return next();
         response.setHeader("Content-Type", "application/json");
         const json = value => response.end(JSON.stringify(value));
+        if (url === "/api/reading-order") return json({ order: [1, 0] });
         if (url === "/api/docs") return json([{ slug: "welcome", title: "Welcome", summary: "Test help center", source: "#", content: "## Help\nTest content." }]);
         if (url === "/api/agent/users") return json([{ id: "user-001", username: "Alice", displayName: "Alice" }]);
         if (url === "/api/agent/sessions") return json([{ id: "test-session", title: "Test conversation", updatedAt: new Date().toISOString() }]);
@@ -68,6 +69,55 @@ before(async () => {
 after(async () => {
   await browser?.close();
   await server?.close();
+});
+
+test("local HTML reflows into safe, reorderable chapters", {skip: !executablePath}, async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(baseUrl);
+    await page.locator("::-p-text(HTML 排版)").click();
+    const input = await page.waitForSelector('input[type="file"]');
+    await input.uploadFile("tests/readingSample.html");
+    const preview = 'iframe[title="排版预览"]';
+    await page.waitForFunction(s => document.querySelector(s)?.srcdoc.includes("查询状态"), {}, preview);
+    const html = await page.$eval(preview, el => el.srcdoc);
+    assert.match(html, /<table>/);
+    assert.match(html, /GET \/v2\/orders/);
+    assert.doesNotMatch(html, /unexpectedExecution|其他网站导航|<script/);
+    await page.click('[aria-label="上移 查询状态"]');
+    await page.waitForFunction(s => {
+      const body = document.querySelector(s).srcdoc.split("<article>")[1];
+      return body.indexOf("查询状态") < body.indexOf("提交订单");
+    }, {}, preview);
+    await page.locator("::-p-text(重置)").click();
+    assert.equal(await page.$eval(preview, el => el.srcdoc), html);
+    await page.evaluate(() => {
+      HTMLAnchorElement.prototype.click = function () {
+        window.downloaded = fetch(this.href).then(res => res.text());
+      };
+    });
+    await page.locator("::-p-text(导出 HTML)").click();
+    assert.equal(await page.evaluate(() => window.downloaded), html);
+    await page.locator("::-p-text(下载 Markdown)").click();
+    assert.match(await page.evaluate(() => window.downloaded), /source: readingSample.html\n---\n\n## 提交订单/);
+    await page.locator("::-p-text(AI 语义排序)").click();
+    await page.waitForFunction(s => {
+      const body = document.querySelector(s).srcdoc.split("<article>")[1];
+      return body.indexOf("查询状态") < body.indexOf("提交订单");
+    }, {}, preview);
+    const media = await page.evaluate(async () => {
+      const { readIllustrated } = await import("/src/readingMedia.ts");
+      const { readingPage } = await import("/src/readingPage.ts");
+      const bytes = new TextEncoder().encode('<article><h2>图形</h2><p>说明文字和图表展示示意。</p>' +
+        '<svg viewBox="0 0 200 150"><script>alert(1)</script><circle r="32"/></svg>' +
+        '<img src="data:image/png;base64,iVBORw0KGgo=" onerror="alert(2)"></article>');
+      const {doc,blocks} = await readIllustrated(bytes, "sample.html");
+      return readingPage(doc, blocks);
+    });
+    assert.match(media, /data:image\/svg\+xml/);
+    assert.match(media, /data:image\/png/);
+    assert.doesNotMatch(media, /alert\(|onerror/);
+  } finally { await page.close(); }
 });
 
 async function openChat(width = 1280) {

@@ -12,12 +12,13 @@ function escapeHtml(text: string): string {
     .replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-export const SafeMarkdown = memo(function SafeMarkdown({ content, variant, streaming = false }:
-  { content: string; variant: "doc" | "message"; streaming?: boolean }) {
+export const SafeMarkdown = memo(function SafeMarkdown({ content, variant, streaming = false, offline = false }:
+  { content: string; variant: "doc" | "message"; streaming?: boolean; offline?: boolean }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const rendered = useRef<string | null>(null);
   const html = useMemo(() => {
     const renderer = new marked.Renderer();
+    if (offline) renderer.image = ({ text }) => escapeHtml(text || "图片");
     if (variant === "message") {
       const table = renderer.table.bind(renderer);
       renderer.table = token => `<div class="markdown-table-scroll" tabindex="0" role="region" aria-label="表格">${table(token)}</div>`;
@@ -34,8 +35,10 @@ export const SafeMarkdown = memo(function SafeMarkdown({ content, variant, strea
       return `<div class="inline-visual" data-inline-kind="${spec.kind}" data-inline-args="${args}" data-theme="shadcn" data-mode="light">${code(token)}</div>`;
     };
     return DOMPurify.sanitize(marked.parse(content, { async: false, renderer }) as string,
-      { USE_PROFILES: { html: true }, ADD_ATTR: ["data-copy-code"] });
-  }, [content, variant]);
+      { USE_PROFILES: { html: true }, ADD_ATTR: ["data-copy-code"],
+        ...(offline ? { FORBID_TAGS: ["img", "video", "source", "audio", "style"],
+          FORBID_ATTR: ["style", "src", "srcset", "background", "poster"] } : {}) });
+  }, [content, variant, offline]);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
